@@ -6,8 +6,7 @@ const COOKIE = 'session'
 const EXPIRES = 7 * 24 * 60 * 60 * 1000 // 7 días
 
 function getSecret() {
-  const s = process.env.AUTH_SECRET
-  if (!s) throw new Error('AUTH_SECRET no definido')
+  const s = process.env.AUTH_SECRET || 'dev-placeholder-secret'
   return new TextEncoder().encode(s)
 }
 
