@@ -1,22 +1,21 @@
-import type { Metadata } from 'next'
-import { createServiceClient } from '@/lib/supabase/server'
-import LoginForm from './LoginForm'
+import { redirect } from 'next/navigation'
+import { obtenerSesion } from '@/lib/auth'
+import { getNegocio } from '@/lib/datos'
+import { FormLogin } from './FormLogin'
 
-async function getNegocio() {
-  const supabase = createServiceClient()
-  const { data } = await supabase.from('negocio').select('nombre, logo_url').eq('id', 1).single()
-  return data
-}
+export const metadata = { title: 'Ingresar' }
+export const dynamic = 'force-dynamic'
 
-export async function generateMetadata(): Promise<Metadata> {
+export default async function Login() {
+  if (await obtenerSesion()) redirect('/admin')
   const negocio = await getNegocio()
-  return {
-    title: negocio?.nombre ? `Ingresar · ${negocio.nombre}` : 'Ingresar',
-    icons: negocio?.logo_url ? { icon: negocio.logo_url, apple: negocio.logo_url } : undefined,
-  }
-}
-
-export default async function LoginPage() {
-  const negocio = await getNegocio()
-  return <LoginForm nombre={negocio?.nombre ?? ''} logoUrl={negocio?.logo_url ?? null} />
+  return (
+    <main className="flex min-h-screen items-center justify-center px-4">
+      <div className="w-full max-w-sm rounded-3xl bg-white p-8 shadow-sm">
+        <h1 className="text-center font-serif text-3xl font-semibold">{negocio.nombre}</h1>
+        <p className="mb-6 mt-1 text-center text-gris">Entrá para cargar tus velas</p>
+        <FormLogin />
+      </div>
+    </main>
+  )
 }

@@ -1,65 +1,44 @@
-import { SignJWT, jwtVerify } from 'jose'
+import { SignJWT } from 'jose'
 import bcrypt from 'bcryptjs'
 import { cookies } from 'next/headers'
+import { NextResponse } from 'next/server'
+import { COOKIE_SESION, secreto, verificarToken, type Sesion } from './token'
 
-const COOKIE = 'session'
-const EXPIRES = 7 * 24 * 60 * 60 * 1000 // 7 días
+export type { Sesion }
 
-function getSecret() {
-  const s = process.env.AUTH_SECRET || 'dev-placeholder-secret'
-  return new TextEncoder().encode(s)
-}
+const DURACION_SEG = 30 * 24 * 60 * 60 // 30 días: la abuela no tiene que loguearse seguido
 
-export interface SessionPayload extends Record<string, unknown> {
-  userId: string
-  telegramId: string
-  nombre: string
-}
-
-export async function encryptSession(payload: SessionPayload): Promise<string> {
-  return new SignJWT(payload)
+export async function crearSesion(sesion: Sesion) {
+  const token = await new SignJWT({ ...sesion })
     .setProtectedHeader({ alg: 'HS256' })
-    .setExpirationTime('7d')
-    .sign(getSecret())
-}
-
-export async function decryptSession(token: string): Promise<SessionPayload | null> {
-  try {
-    const { payload } = await jwtVerify(token, getSecret())
-    return payload as unknown as SessionPayload
-  } catch {
-    return null
-  }
-}
-
-export async function createSession(payload: SessionPayload) {
-  const token = await encryptSession(payload)
+    .setExpirationTime(`${DURACION_SEG}s`)
+    .sign(secreto())
   const jar = await cookies()
-  jar.set(COOKIE, token, {
+  jar.set(COOKIE_SESION, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: EXPIRES / 1000,
+    maxAge: DURACION_SEG,
     path: '/',
   })
 }
 
-export async function deleteSession() {
+export async function cerrarSesion() {
   const jar = await cookies()
-  jar.delete(COOKIE)
+  jar.delete(COOKIE_SESION)
 }
 
-export async function getSession(): Promise<SessionPayload | null> {
+export async function obtenerSesion(): Promise<Sesion | null> {
   const jar = await cookies()
-  const token = jar.get(COOKIE)?.value
-  if (!token) return null
-  return decryptSession(token)
+  return verificarToken(jar.get(COOKIE_SESION)?.value)
 }
 
-export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, 10)
+// Para los route handlers del admin: además del proxy, cada handler vuelve a validar la sesión.
+export async function exigirSesion(): Promise<Sesion | NextResponse> {
+  const sesion = await obtenerSesion()
+  if (!sesion) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  return sesion
 }
 
-export async function verifyPassword(password: string, hash: string): Promise<boolean> {
-  return bcrypt.compare(password, hash)
-}
+export const hashear = (pass: string) => bcrypt.hash(pass, 10)
+export const comparar = (pass: string, hash: string) => bcrypt.compare(pass, hash)

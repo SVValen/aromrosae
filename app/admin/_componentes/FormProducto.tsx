@@ -1,0 +1,233 @@
+'use client'
+
+import { useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import type { Producto } from '@/lib/types'
+import { subirFoto } from '@/lib/subirFoto'
+
+interface Props {
+  producto?: Producto
+  categorias: string[]
+}
+
+export function FormProducto({ producto, categorias }: Props) {
+  const router = useRouter()
+  const inputFotos = useRef<HTMLInputElement>(null)
+  const [nombre, setNombre] = useState(producto?.nombre ?? '')
+  const [descripcion, setDescripcion] = useState(producto?.descripcion ?? '')
+  const [precio, setPrecio] = useState(producto?.precio?.toString() ?? '')
+  const [stock, setStock] = useState(producto?.stock ?? 1)
+  const [categoria, setCategoria] = useState(producto?.categoria ?? '')
+  const [aromas, setAromas] = useState<string[]>(producto?.aromas ?? [])
+  const [aromaNuevo, setAromaNuevo] = useState('')
+  const [fotos, setFotos] = useState<string[]>(producto?.fotos_urls ?? [])
+  const [activo, setActivo] = useState(producto?.activo ?? true)
+  const [destacado, setDestacado] = useState(producto?.destacado ?? false)
+  const [subiendo, setSubiendo] = useState(0)
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState('')
+
+  async function elegirFotos(e: React.ChangeEvent<HTMLInputElement>) {
+    const archivos = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    setError('')
+    setSubiendo(n => n + archivos.length)
+    for (const archivo of archivos) {
+      try {
+        const url = await subirFoto(archivo)
+        setFotos(f => [...f, url])
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'No se pudo subir una foto')
+      } finally {
+        setSubiendo(n => n - 1)
+      }
+    }
+  }
+
+  function quitarFoto(url: string) {
+    setFotos(f => f.filter(x => x !== url))
+    // Si la foto no estaba guardada en el producto, se borra del storage ahora.
+    if (!producto?.fotos_urls.includes(url)) {
+      fetch('/api/admin/fotos', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) })
+    }
+  }
+
+  function moverFoto(i: number) {
+    // Pasa la foto elegida al primer lugar (es la que se ve en el catálogo).
+    setFotos(f => [f[i], ...f.filter((_, j) => j !== i)])
+  }
+
+  function agregarAroma() {
+    const a = aromaNuevo.trim()
+    if (a && !aromas.includes(a)) setAromas([...aromas, a])
+    setAromaNuevo('')
+  }
+
+  async function guardar(e: React.FormEvent) {
+    e.preventDefault()
+    if (subiendo > 0) return
+    setGuardando(true)
+    setError('')
+    const aromasFinal = aromaNuevo.trim() && !aromas.includes(aromaNuevo.trim()) ? [...aromas, aromaNuevo.trim()] : aromas
+    const body = { nombre, descripcion, precio, stock, categoria, aromas: aromasFinal, fotos_urls: fotos, activo, destacado }
+    const res = await fetch(producto ? `/api/admin/productos/${producto.id}` : '/api/admin/productos', {
+      method: producto ? 'PATCH' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (!res.ok) {
+      setError((await res.json().catch(() => ({}))).error ?? 'No se pudo guardar')
+      setGuardando(false)
+      return
+    }
+    if (producto) {
+      // Las fotos que se sacaron del producto se borran del storage.
+      for (const url of producto.fotos_urls.filter(u => !fotos.includes(u))) {
+        fetch('/api/admin/fotos', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) })
+      }
+    }
+    router.push('/admin')
+    router.refresh()
+  }
+
+  async function borrar() {
+    if (!producto) return
+    if (!window.confirm(`¿Seguro que querés borrar "${producto.nombre}"? No se puede deshacer.`)) return
+    setGuardando(true)
+    const res = await fetch(`/api/admin/productos/${producto.id}`, { method: 'DELETE' })
+    if (res.ok) {
+      router.push('/admin')
+      router.refresh()
+    } else {
+      setError('No se pudo borrar')
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <form onSubmit={guardar} className="space-y-6">
+      <section className="space-y-3 rounded-3xl bg-white p-5 shadow-sm">
+        <h2 className="text-lg font-semibold">Fotos</h2>
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+          {fotos.map((url, i) => (
+            <div key={url} className="relative aspect-square overflow-hidden rounded-xl bg-arena">
+              <img src={url} alt="" className="h-full w-full object-cover" />
+              {i === 0 ? (
+                <span className="absolute left-1 top-1 rounded-full bg-rosa px-2 py-0.5 text-xs font-semibold text-white">Principal</span>
+              ) : (
+                <button type="button" onClick={() => moverFoto(i)} className="absolute left-1 top-1 rounded-full bg-white/90 px-2 py-0.5 text-xs font-semibold">
+                  Hacer principal
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => quitarFoto(url)}
+                className="absolute right-1 top-1 h-8 w-8 rounded-full bg-white/90 text-lg leading-none"
+                aria-label="Quitar foto"
+              >
+                ×
+              </button>
+            </div>
+          ))}
+          {Array.from({ length: subiendo }).map((_, i) => (
+            <div key={`s${i}`} className="flex aspect-square animate-pulse items-center justify-center rounded-xl bg-arena text-sm text-gris">
+              Subiendo…
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => inputFotos.current?.click()}
+            className="flex aspect-square flex-col items-center justify-center rounded-xl border-2 border-dashed border-rosa/50 text-rosa hover:bg-rosa-suave"
+          >
+            <span className="text-3xl">+</span>
+            <span className="text-sm font-semibold">Agregar fotos</span>
+          </button>
+        </div>
+        <input ref={inputFotos} type="file" accept="image/*" multiple className="hidden" onChange={elegirFotos} />
+      </section>
+
+      <section className="space-y-4 rounded-3xl bg-white p-5 shadow-sm">
+        <label className="block">
+          <span className="mb-1 block font-semibold">Nombre de la vela *</span>
+          <input className="campo" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Ej: Vela de soja en frasco" required />
+        </label>
+        <label className="block">
+          <span className="mb-1 block font-semibold">Descripción</span>
+          <textarea className="campo min-h-28" value={descripcion} onChange={e => setDescripcion(e.target.value)} placeholder="Tamaño, duración, materiales…" />
+        </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block font-semibold">Precio ($)</span>
+            <input className="campo" type="number" inputMode="decimal" min="0" step="any" value={precio} onChange={e => setPrecio(e.target.value)} placeholder="Vacío = “Consultar precio”" />
+          </label>
+          <div>
+            <span className="mb-1 block font-semibold">¿Cuántas tenés?</span>
+            <div className="flex items-center gap-3">
+              <button type="button" onClick={() => setStock(s => Math.max(0, s - 1))} className="h-12 w-12 rounded-full border border-arena bg-crema text-2xl">−</button>
+              <input className="campo w-24 text-center text-xl font-bold" type="number" inputMode="numeric" min="0" value={stock} onChange={e => setStock(Math.max(0, parseInt(e.target.value) || 0))} />
+              <button type="button" onClick={() => setStock(s => s + 1)} className="h-12 w-12 rounded-full border border-arena bg-crema text-2xl">+</button>
+            </div>
+          </div>
+        </div>
+        <label className="block">
+          <span className="mb-1 block font-semibold">Categoría</span>
+          <input className="campo" list="categorias" value={categoria} onChange={e => setCategoria(e.target.value)} placeholder="Ej: Velas en frasco, Velas decorativas…" />
+          <datalist id="categorias">
+            {categorias.map(c => <option key={c} value={c} />)}
+          </datalist>
+        </label>
+        <div>
+          <span className="mb-1 block font-semibold">Aromas disponibles</span>
+          <p className="mb-2 text-sm text-gris">Opcional. La gente elige el aroma cuando te pide.</p>
+          <div className="mb-2 flex flex-wrap gap-2">
+            {aromas.map(a => (
+              <span key={a} className="flex items-center gap-1 rounded-full bg-rosa-suave py-1 pl-3 pr-1 font-semibold text-rosa-oscuro">
+                {a}
+                <button type="button" onClick={() => setAromas(aromas.filter(x => x !== a))} className="h-6 w-6 rounded-full hover:bg-white" aria-label={`Quitar ${a}`}>×</button>
+              </span>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <input
+              className="campo"
+              value={aromaNuevo}
+              onChange={e => setAromaNuevo(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  agregarAroma()
+                }
+              }}
+              placeholder="Ej: Lavanda"
+            />
+            <button type="button" onClick={agregarAroma} className="boton boton-borde shrink-0">Agregar</button>
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-3 rounded-3xl bg-white p-5 shadow-sm">
+        <label className="flex items-center gap-3 text-lg">
+          <input type="checkbox" checked={activo} onChange={e => setActivo(e.target.checked)} className="h-6 w-6 accent-rosa" />
+          Mostrar en el catálogo
+        </label>
+        <label className="flex items-center gap-3 text-lg">
+          <input type="checkbox" checked={destacado} onChange={e => setDestacado(e.target.checked)} className="h-6 w-6 accent-rosa" />
+          Destacada (aparece primero)
+        </label>
+      </section>
+
+      {error && <p className="rounded-xl bg-rosa-suave px-4 py-3 text-rosa-oscuro">{error}</p>}
+
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
+        {producto ? (
+          <button type="button" onClick={borrar} disabled={guardando} className="boton text-rosa-oscuro hover:bg-rosa-suave">
+            Borrar vela
+          </button>
+        ) : <span />}
+        <button className="boton boton-rosa" disabled={guardando || subiendo > 0}>
+          {subiendo > 0 ? 'Esperá, subiendo fotos…' : guardando ? 'Guardando…' : producto ? 'Guardar cambios' : 'Guardar vela'}
+        </button>
+      </div>
+    </form>
+  )
+}

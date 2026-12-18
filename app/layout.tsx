@@ -1,39 +1,34 @@
-import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import type { Metadata, Viewport } from 'next'
+import { Cormorant_Garamond, Nunito_Sans } from 'next/font/google'
 import './globals.css'
-import { createServiceClient } from '@/lib/supabase/server'
-import { darkenHex } from '@/lib/color'
+import { getBaseUrl, getNegocio } from '@/lib/datos'
 
-const inter = Inter({ subsets: ['latin'] })
+const titulos = Cormorant_Garamond({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--font-titulos' })
+const texto = Nunito_Sans({ subsets: ['latin'], variable: '--font-texto' })
 
-export const metadata: Metadata = {
-  title: 'Aromarosae',
-  description: 'Panel de gestión de la tienda de velas Aromarosae',
+export async function generateMetadata(): Promise<Metadata> {
+  const negocio = await getNegocio()
+  const descripcion = negocio.descripcion ?? 'Velas artesanales'
+  return {
+    metadataBase: new URL(getBaseUrl()),
+    title: { default: `${negocio.nombre} · Catálogo`, template: `%s · ${negocio.nombre}` },
+    description: descripcion,
+    openGraph: {
+      title: `${negocio.nombre} · Catálogo`,
+      description: descripcion,
+      images: negocio.logo_url ? [negocio.logo_url] : undefined,
+      type: 'website',
+      locale: 'es_AR',
+    },
+  }
 }
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const supabase = createServiceClient()
-  const { data: negocio } = await supabase.from('negocio').select('color_primario').eq('id', 1).single()
-  const accent = negocio?.color_primario || '#C9A574'
-  const accentDark = darkenHex(accent)
+export const viewport: Viewport = { themeColor: '#fbf6f0' }
 
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className="h-full">
-      <head>
-        <style dangerouslySetInnerHTML={{ __html: `:root { --accent: ${accent}; --accent-dark: ${accentDark}; }` }} />
-        {/* Evita el flash de color incorrecto al cargar */}
-        <script dangerouslySetInnerHTML={{ __html: `
-          (function(){
-            try {
-              var s = localStorage.getItem('theme');
-              if (s === 'dark' || (!s && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                document.documentElement.classList.add('dark');
-              }
-            } catch(e){}
-          })();
-        `}} />
-      </head>
-      <body className={`${inter.className} h-full antialiased`}>{children}</body>
+    <html lang="es" className={`${titulos.variable} ${texto.variable}`}>
+      <body className="min-h-screen font-sans antialiased">{children}</body>
     </html>
   )
 }

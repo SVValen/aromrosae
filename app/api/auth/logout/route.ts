@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
-import { deleteSession } from '@/lib/auth'
+import { cerrarSesion } from '@/lib/auth'
 
 export async function POST() {
-  await deleteSession()
+  await cerrarSesion()
   return NextResponse.json({ ok: true })
 }

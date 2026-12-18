@@ -6,6 +6,9 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   // Override default ignores of eslint-config-next.
+  // Las fotos vienen de Supabase Storage ya achicadas: se usan <img> comunes para no gastar
+  // la cuota de optimización de imágenes del plan Hobby de Vercel.
+  { rules: { "@next/next/no-img-element": "off" } },
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
