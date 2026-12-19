@@ -20,13 +20,13 @@ export default async function AdminInicio() {
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-serif text-3xl font-semibold">Productos</h1>
+          <h1 className="font-serif text-4xl font-semibold">Tus velas</h1>
           <p className="text-gris">
             {productos.length} {productos.length === 1 ? 'vela' : 'velas'} ·{' '}
             {productos.reduce((a, p) => a + p.stock, 0)} unidades en stock
           </p>
         </div>
-        <Link href="/admin/productos/nuevo" className="boton boton-rosa">+ Agregar vela</Link>
+        <Link href="/admin/productos/nuevo" className="boton boton-rosa w-full text-xl sm:w-auto">＋ Agregar vela nueva</Link>
       </div>
       <ListaProductos productosIniciales={productos} />
     </div>

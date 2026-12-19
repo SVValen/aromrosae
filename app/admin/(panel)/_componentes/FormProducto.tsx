@@ -109,8 +109,8 @@ export function FormProducto({ producto, categorias, todosLosAromas }: Props) {
   return (
     <form onSubmit={guardar} className="space-y-6">
       <section className="space-y-3 rounded-3xl bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold">Fotos</h2>
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+        <h2 className="text-xl font-semibold">Fotos</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {fotos.map((url, i) => (
             <div key={url} className="relative aspect-square overflow-hidden rounded-xl bg-arena">
               <img src={url} alt="" className="h-full w-full object-cover" />
@@ -124,7 +124,7 @@ export function FormProducto({ producto, categorias, todosLosAromas }: Props) {
               <button
                 type="button"
                 onClick={() => quitarFoto(url)}
-                className="absolute right-1 top-1 h-8 w-8 rounded-full bg-white/90 text-lg leading-none"
+                className="absolute right-1 top-1 h-10 w-10 rounded-full bg-white/90 text-2xl leading-none"
                 aria-label="Quitar foto"
               >
                 ×
@@ -142,7 +142,7 @@ export function FormProducto({ producto, categorias, todosLosAromas }: Props) {
             className="flex aspect-square flex-col items-center justify-center rounded-xl border-2 border-dashed border-rosa/50 text-rosa hover:bg-rosa-suave"
           >
             <span className="text-3xl">+</span>
-            <span className="text-sm font-semibold">Agregar fotos</span>
+            <span className="text-base font-semibold">Agregar fotos</span>
           </button>
         </div>
         <input ref={inputFotos} type="file" accept="image/*" multiple className="hidden" onChange={elegirFotos} />
@@ -165,9 +165,9 @@ export function FormProducto({ producto, categorias, todosLosAromas }: Props) {
           <div>
             <span className="mb-1 block font-semibold">¿Cuántas tenés?</span>
             <div className="flex items-center gap-3">
-              <button type="button" onClick={() => setStock(s => Math.max(0, s - 1))} className="h-12 w-12 rounded-full border border-arena bg-crema text-2xl">−</button>
+              <button type="button" onClick={() => setStock(s => Math.max(0, s - 1))} className="h-14 w-14 rounded-full border-2 border-arena bg-crema text-3xl font-bold">−</button>
               <input className="campo w-24 text-center text-xl font-bold" type="number" inputMode="numeric" min="0" value={stock} onChange={e => setStock(Math.max(0, parseInt(e.target.value) || 0))} />
-              <button type="button" onClick={() => setStock(s => s + 1)} className="h-12 w-12 rounded-full border border-arena bg-crema text-2xl">+</button>
+              <button type="button" onClick={() => setStock(s => s + 1)} className="h-14 w-14 rounded-full border-2 border-arena bg-crema text-3xl font-bold">+</button>
             </div>
           </div>
         </div>
@@ -185,9 +185,9 @@ export function FormProducto({ producto, categorias, todosLosAromas }: Props) {
           </p>
           <div className="mb-2 flex flex-wrap gap-2">
             {aromas.map(a => (
-              <span key={a} className="flex items-center gap-1 rounded-full bg-rosa-suave py-1 pl-3 pr-1 font-semibold text-rosa-oscuro">
+              <span key={a} className="flex items-center gap-1 rounded-full bg-rosa-suave py-1.5 pl-4 pr-1.5 text-lg font-semibold text-rosa-oscuro">
                 {a}
-                <button type="button" onClick={() => setAromas(aromas.filter(x => x !== a))} className="h-6 w-6 rounded-full hover:bg-white" aria-label={`Quitar ${a}`}>×</button>
+                <button type="button" onClick={() => setAromas(aromas.filter(x => x !== a))} className="h-9 w-9 rounded-full bg-white/70 text-xl hover:bg-white" aria-label={`Quitar ${a}`}>×</button>
               </span>
             ))}
           </div>
@@ -195,7 +195,7 @@ export function FormProducto({ producto, categorias, todosLosAromas }: Props) {
             <button
               type="button"
               onClick={() => setAromas([...aromas, ...todosLosAromas.filter(a => !aromas.includes(a))])}
-              className="mb-2 text-sm font-semibold text-rosa underline"
+              className="mb-3 rounded-full border-2 border-rosa px-4 py-2 text-base font-semibold text-rosa"
             >
               Agregar todos mis aromas
             </button>
@@ -220,11 +220,11 @@ export function FormProducto({ producto, categorias, todosLosAromas }: Props) {
 
       <section className="space-y-3 rounded-3xl bg-white p-5 shadow-sm">
         <label className="flex items-center gap-3 text-lg">
-          <input type="checkbox" checked={activo} onChange={e => setActivo(e.target.checked)} className="h-6 w-6 accent-rosa" />
+          <input type="checkbox" checked={activo} onChange={e => setActivo(e.target.checked)} className="h-8 w-8 accent-rosa" />
           Mostrar en el catálogo
         </label>
         <label className="flex items-center gap-3 text-lg">
-          <input type="checkbox" checked={destacado} onChange={e => setDestacado(e.target.checked)} className="h-6 w-6 accent-rosa" />
+          <input type="checkbox" checked={destacado} onChange={e => setDestacado(e.target.checked)} className="h-8 w-8 accent-rosa" />
           Destacada (aparece primero)
         </label>
       </section>
@@ -237,7 +237,7 @@ export function FormProducto({ producto, categorias, todosLosAromas }: Props) {
             Borrar vela
           </button>
         ) : <span />}
-        <button className="boton boton-rosa" disabled={guardando || subiendo > 0}>
+        <button className="boton boton-rosa w-full text-xl sm:w-auto" disabled={guardando || subiendo > 0}>
           {subiendo > 0 ? 'Esperá, subiendo fotos…' : guardando ? 'Guardando…' : producto ? 'Guardar cambios' : 'Guardar vela'}
         </button>
       </div>

@@ -12,8 +12,9 @@ export default async function Login() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-sm rounded-3xl bg-white p-8 shadow-sm">
-        <h1 className="text-center font-serif text-3xl font-semibold">{negocio.nombre}</h1>
-        <p className="mb-6 mt-1 text-center text-gris">Entrá para cargar tus velas</p>
+        <img src="/iconos/panel/192.png" alt="" className="mx-auto mb-3 h-20 w-20 rounded-2xl" />
+        <h1 className="text-center font-serif text-4xl font-semibold">Mis velas</h1>
+        <p className="mb-6 mt-1 text-center text-gris">{negocio.nombre} · Entrá para cargar tus velas</p>
         <FormLogin />
       </div>
     </main>

@@ -20,6 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
       type: 'website',
       locale: 'es_AR',
     },
+    icons: { icon: '/iconos/catalogo/192.png', apple: '/iconos/catalogo/180.png' },
+    appleWebApp: { capable: true, title: negocio.nombre, statusBarStyle: 'default' },
   }
 }
 

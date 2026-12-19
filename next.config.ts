@@ -16,6 +16,9 @@ const csp = [
 ].join('; ')
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [{ source: '/login', destination: '/admin/ingresar', permanent: true }]
+  },
   async headers() {
     return [
       {

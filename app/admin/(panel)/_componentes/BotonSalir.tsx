@@ -6,10 +6,10 @@ export function BotonSalir() {
   const router = useRouter()
   return (
     <button
-      className="rounded-full px-3 py-2 text-gris hover:bg-arena"
+      className="rounded-full border border-arena px-4 py-2 text-base font-semibold text-gris hover:bg-arena"
       onClick={async () => {
         await fetch('/api/auth/logout', { method: 'POST' })
-        router.replace('/login')
+        router.replace('/admin/ingresar')
         router.refresh()
       }}
     >
