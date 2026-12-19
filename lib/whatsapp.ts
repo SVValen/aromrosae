@@ -51,3 +51,16 @@ export function waPedido(opts: { whatsapp: string | null; tienda: string; items:
 export function waConsulta(whatsapp: string | null, tienda: string): string | null {
   return armarUrl(whatsapp, [`¡Hola ${tienda}! 🌸 Quería hacerte una consulta.`])
 }
+
+// Mensaje para que la dueña comparta el catálogo con sus contactos (WhatsApp elige a quién).
+export function waCompartirCatalogo(tienda: string, url: string): string {
+  const texto = [
+    '¡Hola! 🌸',
+    `Te comparto el catálogo de *${tienda}*, mis velas artesanales hechas a mano con mucho amor 🕯️✨`,
+    '',
+    `Mirá todos los modelos y aromas acá 👉 ${url}`,
+    '',
+    'Si te gusta alguna, me escribís y te la preparo 💕',
+  ].join('\n')
+  return `https://wa.me/?text=${encodeURIComponent(texto)}`
+}
