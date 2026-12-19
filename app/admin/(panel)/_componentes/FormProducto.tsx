@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Producto } from '@/lib/types'
 import { subirFoto } from '@/lib/subirFoto'
+import { claveCategoria } from '@/lib/texto'
 
 interface Props {
   producto?: Producto
@@ -20,6 +21,10 @@ export function FormProducto({ producto, categorias, todosLosAromas }: Props) {
   const [precio, setPrecio] = useState(producto?.precio?.toString() ?? '')
   const [stock, setStock] = useState(producto?.stock ?? 1)
   const [categoria, setCategoria] = useState(producto?.categoria ?? '')
+  const [listaCategorias, setListaCategorias] = useState(categorias)
+  const [creandoCategoria, setCreandoCategoria] = useState(false)
+  const [categoriaNueva, setCategoriaNueva] = useState('')
+  const [avisoCategoria, setAvisoCategoria] = useState('')
   const [aromas, setAromas] = useState<string[]>(producto?.aromas ?? todosLosAromas)
   const [aromaNuevo, setAromaNuevo] = useState('')
   const [fotos, setFotos] = useState<string[]>(producto?.fotos_urls ?? [])
@@ -57,6 +62,23 @@ export function FormProducto({ producto, categorias, todosLosAromas }: Props) {
   function moverFoto(i: number) {
     // Pasa la foto elegida al primer lugar (es la que se ve en el catálogo).
     setFotos(f => [f[i], ...f.filter((_, j) => j !== i)])
+  }
+
+  function crearCategoria() {
+    const nueva = categoriaNueva.trim().replace(/\s+/g, ' ')
+    if (!nueva) return
+    const existente = listaCategorias.find(c => claveCategoria(c) === claveCategoria(nueva))
+    if (existente) {
+      setCategoria(existente)
+      setAvisoCategoria(`“${existente}” ya existía, así que la elegí.`)
+    } else {
+      const conMayuscula = nueva.charAt(0).toUpperCase() + nueva.slice(1)
+      setListaCategorias(l => [...l, conMayuscula])
+      setCategoria(conMayuscula)
+      setAvisoCategoria('')
+    }
+    setCategoriaNueva('')
+    setCreandoCategoria(false)
   }
 
   function agregarAroma() {
@@ -171,13 +193,55 @@ export function FormProducto({ producto, categorias, todosLosAromas }: Props) {
             </div>
           </div>
         </div>
-        <label className="block">
+        <div>
           <span className="mb-1 block font-semibold">Categoría</span>
-          <input className="campo" list="categorias" value={categoria} onChange={e => setCategoria(e.target.value)} placeholder="Ej: Velas en frasco, Velas decorativas…" />
-          <datalist id="categorias">
-            {categorias.map(c => <option key={c} value={c} />)}
-          </datalist>
-        </label>
+          <p className="mb-2 text-sm text-gris">Tocá una para elegirla.</p>
+          <div className="flex flex-wrap gap-2">
+            {listaCategorias.map(c => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => {
+                  setCategoria(categoria === c ? '' : c)
+                  setAvisoCategoria('')
+                }}
+                className={`rounded-full px-5 py-2.5 text-lg font-semibold transition ${
+                  categoria === c ? 'bg-rosa text-white' : 'border-2 border-arena bg-white hover:border-rosa'
+                }`}
+              >
+                {categoria === c ? '✓ ' : ''}{c}
+              </button>
+            ))}
+            {!creandoCategoria && (
+              <button
+                type="button"
+                onClick={() => setCreandoCategoria(true)}
+                className="rounded-full border-2 border-dashed border-rosa/60 px-5 py-2.5 text-lg font-semibold text-rosa"
+              >
+                ＋ Nueva categoría
+              </button>
+            )}
+          </div>
+          {creandoCategoria && (
+            <div className="mt-3 flex gap-2">
+              <input
+                className="campo"
+                value={categoriaNueva}
+                autoFocus
+                onChange={e => setCategoriaNueva(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    crearCategoria()
+                  }
+                }}
+                placeholder="Ej: Velas en frasco"
+              />
+              <button type="button" onClick={crearCategoria} className="boton boton-rosa shrink-0">Crear</button>
+            </div>
+          )}
+          {avisoCategoria && <p className="mt-2 font-semibold text-rosa-oscuro">{avisoCategoria}</p>}
+        </div>
         <div>
           <span className="mb-1 block font-semibold">Aromas disponibles</span>
           <p className="mb-2 text-sm text-gris">

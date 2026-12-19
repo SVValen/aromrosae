@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase'
 import { exigirSesion } from '@/lib/auth'
 import { datosProducto } from '@/lib/validar'
+import { unificarCategoria } from '@/lib/categorias'
 import { CAMPOS_PRODUCTO } from '@/lib/datos'
 
 export async function GET() {
@@ -23,6 +24,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}))
   const r = datosProducto({ nombre: '', ...body })
   if (!r.datos) return NextResponse.json({ error: r.error }, { status: 400 })
+  if ('categoria' in r.datos) r.datos.categoria = await unificarCategoria(r.datos.categoria as string | null)
 
   const { data, error } = await createServiceClient()
     .from('productos')
