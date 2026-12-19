@@ -81,6 +81,7 @@ export function FormNegocio({ negocio }: { negocio: Negocio }) {
       <label className="block">
         <span className="mb-1 block font-semibold">Instagram (opcional)</span>
         <input className="campo" value={datos.instagram} onChange={cambiar('instagram')} placeholder="aromarosae" />
+        <span className="mt-1 block text-sm text-gris">Podés poner el usuario o pegar el link de tu perfil.</span>
       </label>
       {error && <p className="rounded-xl bg-rosa-suave px-4 py-3 text-rosa-oscuro">{error}</p>}
       <div className="flex items-center gap-3">
