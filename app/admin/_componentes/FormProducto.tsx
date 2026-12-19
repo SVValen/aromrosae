@@ -8,9 +8,11 @@ import { subirFoto } from '@/lib/subirFoto'
 interface Props {
   producto?: Producto
   categorias: string[]
+  // Todos los aromas que ya se usaron en alguna vela: una vela nueva arranca con todos.
+  todosLosAromas: string[]
 }
 
-export function FormProducto({ producto, categorias }: Props) {
+export function FormProducto({ producto, categorias, todosLosAromas }: Props) {
   const router = useRouter()
   const inputFotos = useRef<HTMLInputElement>(null)
   const [nombre, setNombre] = useState(producto?.nombre ?? '')
@@ -18,7 +20,7 @@ export function FormProducto({ producto, categorias }: Props) {
   const [precio, setPrecio] = useState(producto?.precio?.toString() ?? '')
   const [stock, setStock] = useState(producto?.stock ?? 1)
   const [categoria, setCategoria] = useState(producto?.categoria ?? '')
-  const [aromas, setAromas] = useState<string[]>(producto?.aromas ?? [])
+  const [aromas, setAromas] = useState<string[]>(producto?.aromas ?? todosLosAromas)
   const [aromaNuevo, setAromaNuevo] = useState('')
   const [fotos, setFotos] = useState<string[]>(producto?.fotos_urls ?? [])
   const [activo, setActivo] = useState(producto?.activo ?? true)
@@ -178,7 +180,9 @@ export function FormProducto({ producto, categorias }: Props) {
         </label>
         <div>
           <span className="mb-1 block font-semibold">Aromas disponibles</span>
-          <p className="mb-2 text-sm text-gris">Opcional. La gente elige el aroma cuando te pide.</p>
+          <p className="mb-2 text-sm text-gris">
+            {producto ? 'La gente elige el aroma cuando te pide.' : 'Ya vienen todos tus aromas cargados. Tocá la × para sacar los que esta vela no tenga.'}
+          </p>
           <div className="mb-2 flex flex-wrap gap-2">
             {aromas.map(a => (
               <span key={a} className="flex items-center gap-1 rounded-full bg-rosa-suave py-1 pl-3 pr-1 font-semibold text-rosa-oscuro">
@@ -187,6 +191,15 @@ export function FormProducto({ producto, categorias }: Props) {
               </span>
             ))}
           </div>
+          {todosLosAromas.some(a => !aromas.includes(a)) && (
+            <button
+              type="button"
+              onClick={() => setAromas([...aromas, ...todosLosAromas.filter(a => !aromas.includes(a))])}
+              className="mb-2 text-sm font-semibold text-rosa underline"
+            >
+              Agregar todos mis aromas
+            </button>
+          )}
           <div className="flex gap-2">
             <input
               className="campo"
